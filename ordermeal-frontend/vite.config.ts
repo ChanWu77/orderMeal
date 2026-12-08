@@ -1,11 +1,20 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+// Vite設定: 開發時將/api與/actuator代理至後端spring boot(8080)
 export default defineConfig({
-  devtools: {
-    // Remove this `apply` property to enable devtools for build as well
-    apply: 'serve',
-  },
-  plugins: [react()],
+  plugins:[react()],
+  server: {
+    port:5173,
+    proxy: {
+      '/api':{
+        target:'http://localhost:8080',
+        changeOrigin:true,
+      },
+      '/actuator':{
+        target:'http://localhost:8080',
+        changeOrigin:true
+      }
+    }
+  }
 })
