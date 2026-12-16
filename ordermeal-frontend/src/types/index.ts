@@ -43,7 +43,7 @@ export interface MetricsSummary{
     errorCount: number;
     qps: number;
     latencyP50Ms: number;
-    latencyP95mS: number;
+    latencyP95Ms: number;
     latencyP99Ms: number;
     latencyMaxMs: number;
     latencyMeanMs: number;
