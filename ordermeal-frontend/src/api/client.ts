@@ -32,7 +32,7 @@ export interface PlaceOrderResult{
     errorMessage?:string;
 }
 
-export async function PlaceOrder(req:PlaceOrderRequest):Promise<PlaceOrderResult>{
+export async function placeOrder(req:PlaceOrderRequest):Promise<PlaceOrderResult>{
     try{
         const res = await http.post<PlaceOrderResponse>('/api/orders',req);
         return {ok:true,data:res.data};
