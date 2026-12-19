@@ -4,10 +4,12 @@ import org.example.entity.Dish;
 import org.example.repository.DishRepository;
 import org.example.service.StockService;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+@Component
 public class DataSeeder implements CommandLineRunner {
 
     private final DishRepository dishPepository;
@@ -37,6 +39,7 @@ public class DataSeeder implements CommandLineRunner {
                 .name(name)
                 .description(desc)
                 .price(price)
+                .totalStock(stock)
                 .availableStock(stock)
                 .createdAt(LocalDateTime.now())
                 .build();
