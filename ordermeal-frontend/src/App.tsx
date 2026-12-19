@@ -11,8 +11,8 @@ function navClass({isActive}:{isActive:boolean}):string{
 export default function App() {
   return (
     <div className="min-h-screen">
-      <header>
-        <div>
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <div>
             <h1 className="text-lg font-bold">員工餐廳高併發訂餐平台</h1>
             <p className="text-xs text-slate-400">High-Concurrency Ordering &amp;Perfoermance Verification</p>

@@ -1,14 +1,19 @@
 package org.example.service.stock;
 
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+@Component
+@Profile("local")
 public class InMemoryStockBackend implements StockBackend {
 
     private final ConcurrentHashMap<Long, AtomicLong> stocks = new ConcurrentHashMap<>();
 
     private volatile String menuCacheJson;
-    private volatile long menuCacheExpireTime;
+    private volatile long menuCacheExpireAt = 0L;
 
     @Override
     public long tryDeduct(Long dishId, int qty) {
@@ -44,24 +49,26 @@ public class InMemoryStockBackend implements StockBackend {
 
     @Override
     public void setStock(Long dishId, int stock) {
-
-
+        stocks.computeIfAbsent(dishId,k->new AtomicLong(0)).set(stock);
     }
 
-
-
     @Override
-    public String getMenuCache() {
+    public String getMenuCache(){
+        if(menuCacheJson!=null&&System.currentTimeMillis() < menuCacheExpireAt){
+            return menuCacheJson;
+        }
         return null;
     }
 
     @Override
     public void setMenuCache(String json, java.time.Duration ttl) {
-
+        this.menuCacheJson = json;
+        this.menuCacheExpireAt = System.currentTimeMillis() + ttl.toMillis();
     }
 
     @Override
     public void evictMenuCache() {
-
+        this.menuCacheJson = null;
+        this.menuCacheExpireAt = 0L;
     }
 }
