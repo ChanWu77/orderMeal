@@ -6,11 +6,14 @@ import type {Dish} from '../types';
 
 interface Toast{
     type:'success'|'error';
-    text:string;
+    text?:string;
+    dishId?:number;
+    orderId?:number;
 }
 
 export default function OrderPage(){
-    const{data:menu,error}=usePolling<Dish[]>(getMenu,2000);
+    //每秒輪詢菜單，確保庫存即時更新
+    const{data:menu,error}=usePolling<Dish[]>(getMenu,1000);
     const[pendingId,setPendingId] = useState<number|null>(null);
     const[toast,setToast] = useState<Toast|null>(null);
 
@@ -19,9 +22,11 @@ export default function OrderPage(){
         const userId = `emp-${Math.floor(Math.random()*100000)}`;
         const result = await placeOrder({userId,dishId:String(dish.id),quantity:1 });
         if(result.ok&&result.data){
+            //僅記錄dishId/orderId，剩餘庫存於渲染時即時輪詢的菜單讀取
             setToast({
                 type:'success',
-                text:`訂購成功!訂單#${result.data.orderId}，剩餘庫存${result.data.remainingStock}`,
+                dishId:dish.id,
+                orderId:result.data.orderId,
             });
         }else{
             setToast({
@@ -31,9 +36,13 @@ export default function OrderPage(){
         }
         setPendingId(null);
         setTimeout(()=>setToast(null),3000);
-
     },[]);
 
+    //從即時輪詢的菜單取得最新庫存，讓toast顯示的庫存會隨輪詢更新
+    const livestock=
+        toast?.type==='success'&&toast.dishId!=null
+            ?menu?.find((d)=>d.id === toast.dishId)?.availableStock
+            :undefined;
     return(
        <div>
            <div className="mb-6">
@@ -52,13 +61,9 @@ export default function OrderPage(){
                ))}
            </div>
 
-           {toast&&(
-             <div
-              className={`fixed bottom-6 right-6 rounded`}
-             >
-                 {toast.text}
-             </div>
-           )}
+           {toast.type==='success'
+           ?`訂購成功!訂單#${toast.orderId}，剩餘庫存${livestock??'____'}`
+           :toast.text}
        </div>
     )
 }
