@@ -44,23 +44,32 @@ public class StockService {
      * 取得菜單。先讀快取 未命中則查DB並回填
      */
     public List<DishDto> getMenu(){
+        List<DishDto> menu = null;
         String cached = stockBackend.getMenuCache();
         if(cached != null){
             try{
-                return objectMapper.readValue(cached, new TypeReference<List<DishDto>>() {});
+                menu = objectMapper.readValue(cached, new TypeReference<List<DishDto>>() {});
             }catch(Exception ignored){
                 //快取損壞則忽略 走DB
             }
         }
-        List<DishDto> menu = new ArrayList<>();
-        for(Dish d:dishRepository.findAll()){
-            menu.add(toDto(d));
+        if(menu==null){
+            menu = new ArrayList<>();
+            for(Dish d:dishRepository.findAll()){
+                menu.add(toDto(d));
+            }
+            try{
+                stockBackend.setMenuCache(objectMapper.writeValueAsString(menu),MENU_TTL);
+            }catch(Exception ignored){
+
+            }
         }
-
-        try{
-            stockBackend.setMenuCache(objectMapper.writeValueAsString(menu),MENU_TTL);
-        }catch(Exception ignored){
-
+        //以即時庫存覆寫availableStock(快取僅用於菜色基本資料)
+        for(DishDto dto:menu){
+            Long stock = getStock(dto.getId());
+            if(stock!=null){
+                dto.setAvailableStock(stock.intValue());
+            }
         }
         return menu;
     }
@@ -85,7 +94,20 @@ public class StockService {
 
     public void restoreToRedis(Long dishId,int qty){stockBackend.restore(dishId,qty);}
 
-    public Long getStock(Long dishId){return stockBackend.getStock(dishId);}
+    /**
+     *
+     */
+    public Long getStock(Long dishId){
+        Long stock = stockBackend.getStock(dishId);
+        if(stock == null){
+            Dish dish = dishRepository.findById(dishId).orElse(null);
+            if(dish!=null&&dish.getAvailableStock()!=null){
+                stockBackend.setStock(dishId,dish.getAvailableStock());
+                return dish.getAvailableStock().longValue();
+            }
+        }
+        return stock;
+    }
 
     /*
         取得所有菜色的即時庫存(供指標匯總)
