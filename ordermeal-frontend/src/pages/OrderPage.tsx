@@ -61,9 +61,17 @@ export default function OrderPage(){
                ))}
            </div>
 
-           {toast.type==='success'
-           ?`訂購成功!訂單#${toast.orderId}，剩餘庫存${livestock??'____'}`
-           :toast.text}
+
+           {toast&&(
+               <div
+                   className={`fixed bottom-6 right-6 rounded-lg px-4 py-3 text-sm text-white shadow-lg
+                   ${toast.type==='success'?'bg-green-600':'bg-red-600'}`}
+               >
+                   {toast.type==='success'
+                   ?`訂購成功!訂單#${toast.orderId},剩餘庫存${livestock??'-'}`
+                   :toast.text}
+               </div>
+           )}
        </div>
     )
 }
