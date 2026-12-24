@@ -1,12 +1,14 @@
-# 第一階段：用 Maven 編譯打包 jar
-FROM maven:3.9-eclipse-temurin-17 AS build
+# 1. Build 階段（依你的 pom.xml Java 8 設定選用對應 Maven + JDK 8 映像檔）
+FROM maven:3.8.8-eclipse-temurin-8 AS build
 WORKDIR /app
+
 COPY pom.xml .
 RUN mvn -q -B dependency:go-offline
+
 COPY src ./src
 RUN mvn -q -B -DskipTests clean package
 
-# 第二階段：只保留 JRE 與編譯好的 jar（體積小、啟動快）
+# 2. Run 階段
 FROM eclipse-temurin:8-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
