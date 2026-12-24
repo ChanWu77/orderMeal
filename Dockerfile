@@ -11,6 +11,7 @@ RUN mvn -q -B -DskipTests clean package
 # 2. Run 階段
 FROM eclipse-temurin:8-jre
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+COPY --from=build /app/target/app.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
+
