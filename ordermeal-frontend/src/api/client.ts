@@ -11,9 +11,11 @@ import type{
 //開發模式:baseURL為'/'，走Vite proxy(/api->localhost:8080)
 //正式部屬:設定VITE_API_BASE_URL指向後端公開網址(例: https://ordermeal-backend.onrender.com)
 const http = axios.create({
-    baseURL:import.meta.env.VITE_API_BASE_URL||'/',
-    timeout:5000,
+    // 線上環境會讀取 VITE_API_BASE_URL；本地開發沒設定時則為空字串，繼續走 vite.config.ts 的 proxy
+    baseURL: import.meta.env.VITE_API_BASE_URL || '',
 });
+
+export default http;
 
 export async function getMenu():Promise<Dish[]>{
     const res=await http.get<Dish[]>('/api/menu')    ;
