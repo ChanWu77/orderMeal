@@ -1,0 +1,51 @@
+# Render profile : 部署到 Render 平台
+# - 資料庫 : Render 免費 PostgreSQL
+# - 快取/庫存 : Render 免費 Key Value (Redis 相容)
+# - 連線資訊全部由 Render 的環境變數注入; 以下皆提供可被環境變數覆蓋的設定
+#
+# 需在 Render WebService 的 Environment 設定下列變數 (render.yaml 已自動帶入)
+# SPRING_PROFILES_ACTIVE=render
+# DB_HOST / DB_PORT / DB_NAME
+# JDBC_DATABASE_USERNAME
+# JDBC_DATABASE_PASSWORD
+# SPRING_REDIS_URL 例: redis://red-xxxx:6379
+# PORT (Render 自動提供，應用需監聽此 port)
+
+spring:
+  datasource:
+    # 由 DB_HOST/DB_PORT/DB_NAME 組出標準 JDBC URL (Render 的 connectionString 為 postgres:// 格式，JDBC 不接受)
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ordermeal}
+    driver-class-name: org.postgresql.Driver
+    username: ${JDBC_DATABASE_USERNAME}
+    password: ${JDBC_DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:20}
+      minimum-idle: ${DB_POOL_MIN:5}
+      connection-timeout: 3000
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: false
+    hibernate:
+      ddl-auto: update
+
+  h2:
+    console:
+      enabled: false
+
+  redis:
+    # Render KeyValue 會提供完整 URL (redis://host:port)，優先使用 url
+    url: ${SPRING_REDIS_URL:}
+    host: ${SPRING_REDIS_HOST:localhost}
+    port: ${SPRING_REDIS_PORT:6379}
+    password: ${SPRING_REDIS_PASSWORD:}
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 64
+        max-idle: 32
+        min-idle: 8
+
+# Render 以動態埠對外，應用必監聽 $PORT
+server:
+  port: ${PORT:8080}
