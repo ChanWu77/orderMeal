@@ -1,0 +1,74 @@
+# Render Blueprint：一鍵建立整套 orderMeal 服務
+# 使用方法：Render Dashboard -> New -> Blueprint -> 連結此 repo，Render 會依本檔建立
+# 1) ordermeal-backend：Spring Boot (Docker) 後端 Web Service
+# 2) ordermeal-frontend：React 靜態網站
+# 3) ordermeal-db：免費 PostgreSQL
+# 4) ordermeal-redis：免費 KeyValue (Redis 相容)
+#
+# 注意：Render 的 PostgreSQL 連線字串為 postgres:// 格式，JDBC 需要 jdbc:postgresql://
+# 因此下方用 host / port / database 組出正確的 JDBC URL，帳密分開帶入
+
+databases:
+  - name: ordermeal-db
+    databaseName: ordermeal
+    plan: free
+
+services:
+  # ---- Redis (KeyValue) ----
+  - type: redis
+    name: ordermeal-redis
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: [] # 僅允許 Render 內部服務存取
+
+  # ---- 後端：Spring Boot (以 Dockerfile 建置) ----
+  - type: web
+    name: ordermeal-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      # 用 host/port/database 組 JDBC URL（避開 postgres:// 格式不相容問題）
+      # 實際組裝在 application-render.yml 的 spring.datasource.url
+      - key: DB_HOST
+        fromDatabase:
+          name: ordermeal-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: ordermeal-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: ordermeal-db
+          property: database
+      - key: JDBC_DATABASE_PASSWORD
+        fromDatabase:
+          name: ordermeal-db
+          property: password
+      # Redis 完整連線字串 (redis://host:port)，Spring 的 spring.redis.url 可直接使用
+      - key: SPRING_REDIS_URL
+        fromService:
+          name: ordermeal-redis
+          type: redis
+          property: connectionString
+
+  # ---- 前端：React 靜態網站 ----
+  - type: web
+    name: ordermeal-frontend
+    runtime: static
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: ./frontend/dist
+    envVars:
+      # 指向後端公開網址。靜態站的 fromService 只會取得主機名（缺 https://）
+      # 前端呼叫 API 需要完整 URL，故首次部署、取得後端網址後，於 Dashboard
+      # 將此值設為 https://<後端網址>（例：https://onrender.com）再重建
+      - key: VITE_API_BASE_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
