@@ -60,8 +60,8 @@ services:
   - type: web
     name: ordermeal-frontend
     runtime: static
-    buildCommand: cd frontend && npm install && npm run build
-    staticPublishPath: ./frontend/dist
+    buildCommand: cd ordermeal-frontend && npm install && npm run build
+    staticPublishPath: ./ordermeal-frontend/dist
     envVars:
       # 指向後端公開網址。靜態站的 fromService 只會取得主機名（缺 https://）
       # 前端呼叫 API 需要完整 URL，故首次部署、取得後端網址後，於 Dashboard
