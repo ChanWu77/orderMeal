@@ -15,7 +15,7 @@ import java.util.Arrays;
 public class WebConfig {
 
     @Bean
-    public CorsFilter CorsFilter(){
+    public CorsFilter corsFilter(){
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOriginPatterns(Arrays.asList("*"));
         config.setAllowedMethods(Arrays.asList("GET","POST","DELETE","PUT","OPTIONS"));
